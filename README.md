@@ -25,7 +25,8 @@ This is an enhanced fork of [CFScanner](https://github.com/MortezaBashsiz/CFScan
 - **Real-time TUI Dashboard** with live statistics
 - **Multi-threaded scanning** with individual worker status
 - **Pause/Resume functionality** with P key
-- **XHTTP (SplitHTTP) transport** for optimal CDN bypass
+- **Multiple Protocols**: Native support for `vless`, `vmess`, and `trojan`
+- **Modern Transports**: Easily switch between `xhttp`, `ws`, and `grpc`
 - **Cross-platform builds** (Linux, Windows, macOS)
 - **Clean configuration management** with automatic cleanup
 - **Comprehensive logging** with success/failure tracking
@@ -65,13 +66,22 @@ Create a `config.json` file:
 
 ```json
 {
-  "id": "your-uuid-here",
-  "host": "your-server.example.com",
-  "port": "443",
-  "path": "/your-path",
-  "serverName": "your-sni.example.com"
+	"localPort": 10808,
+	"addressPort": "443",
+	"userId": "your-uuid-or-password",
+	"protocol": "vless",
+	"network": "xhttp",
+	"tls": true,
+	"wsHeaderHost": "your-server.example.com",
+	"wsHeaderPath": "/your-path",
+	"sni": "your-sni.example.com",
+	"frontingTimeout": 5.0,
+	"nTries": 1,
+	"writer": "csv"
 }
 ```
+
+> **Note**: You can change `"protocol"` to `"vmess"` or `"trojan"`. When using Trojan, put your password in the `"userId"` field. You can set `"network"` to `"ws"`, `"grpc"` or `"xhttp"`.
 
 ### TUI Controls
 
@@ -116,12 +126,12 @@ cd CDN-IP-Scanner
 go mod tidy
 
 # Build with optimization
-go build -o cfscanner -trimpath -ldflags "-s -w -buildid=" .
+go build -o CFScanner -trimpath -ldflags "-s -w -buildid=" .
 
 # Cross-platform builds
-GOOS=windows GOARCH=amd64 go build -o cfscanner-windows.exe -trimpath -ldflags "-s -w -buildid=" .
-GOOS=darwin GOARCH=amd64 go build -o cfscanner-macos-intel -trimpath -ldflags "-s -w -buildid=" .
-GOOS=darwin GOARCH=arm64 go build -o cfscanner-macos-arm64 -trimpath -ldflags "-s -w -buildid=" .
+GOOS=windows GOARCH=amd64 go build -o CFScanner-windows.exe -trimpath -ldflags "-s -w -buildid=" .
+GOOS=darwin GOARCH=amd64 go build -o CFScanner-macos-intel -trimpath -ldflags "-s -w -buildid=" .
+GOOS=darwin GOARCH=arm64 go build -o CFScanner-macos-arm64 -trimpath -ldflags "-s -w -buildid=" .
 
 # Run
 ./cfscanner -h

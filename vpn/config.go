@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xtls/xray-core/common/uuid"
+
 )
 
 var logger = []string{"debug",
@@ -53,18 +53,48 @@ func createInbound() []Inbound {
 
 func createOutbound(C *configuration.Configuration, IP string) []Outbound {
 	vnextIP, _ := strconv.Atoi(C.Config.AddressPort)
-	streamUUID := uuid.New()
+	if C.Config.Sni == "" {
+		C.Config.Sni = C.Config.WsHeaderHost
+	}
 
-	substrings := strings.SplitN(C.Config.WsHeaderHost, ".", 2)
-	hostname := substrings[1]
+	protocol := C.Config.Protocol
+	if protocol == "" {
+		protocol = "vless"
+	}
 
-	C.Config.Sni = fmt.Sprintf("%s.%s", streamUUID.String(), hostname)
+	var outboundSettings OutboundSettings
 
-	config := Outbound{
-		Protocol: "vless",
-		Settings: struct {
-			VNext []VNext `json:"vnext"`
-		}{
+	switch protocol {
+	case "vmess":
+		outboundSettings = OutboundSettings{
+			VNext: []VNext{
+				{
+					Address: IP,
+					Port:    vnextIP,
+					Users: []User{
+						{
+							ID:       C.Config.UserId,
+							Security: "auto",
+						},
+					},
+				},
+			},
+		}
+	case "trojan":
+		outboundSettings = OutboundSettings{
+			Servers: []TrojanServer{
+				{
+					Address:  IP,
+					Port:     vnextIP,
+					Password: C.Config.UserId,
+				},
+			},
+		}
+	case "vless":
+		fallthrough
+	default:
+		protocol = "vless"
+		outboundSettings = OutboundSettings{
 			VNext: []VNext{
 				{
 					Address: IP,
@@ -77,23 +107,82 @@ func createOutbound(C *configuration.Configuration, IP string) []Outbound {
 					},
 				},
 			},
-		},
-		StreamSettings: StreamSettings{
-			Network:  "xhttp",
-			Security: "tls",
-			XHTTPSettings: XHTTPSettings{
-				Host: C.Config.WsHeaderHost,
-				Path: C.Config.WsHeaderPath,
-				Mode: "auto", // auto, packet-up, stream-up, stream-one
-			},
-			TLSSettings: TLSSettings{
-				ServerName:    C.Config.WsHeaderHost,
-				AllowInsecure: false,
-				ALPN:          []string{"h2", "http/1.1"},
-				Fingerprint:   "randomized",
-			},
-		},
+		}
 	}
+
+	config := Outbound{
+		Protocol: protocol,
+		Settings: outboundSettings,
+	}
+
+	security := C.Config.Security
+	if security == "" {
+		if C.Config.Tls {
+			security = "tls"
+		} else {
+			security = "none"
+		}
+	}
+
+	streamSettings := StreamSettings{
+		Network:  C.Config.Network,
+		Security: security,
+	}
+
+	if security == "tls" {
+		serverName := C.Config.Sni
+		if C.Config.RandomizeSni {
+			serverName = fmt.Sprintf("%d.%s", time.Now().UnixNano(), C.Config.Sni)
+		}
+		tlsSettings := &TLSSettings{
+			ServerName:    serverName,
+			AllowInsecure: false,
+			Fingerprint:   "chrome",
+		}
+		if C.Config.Network == "grpc" {
+			tlsSettings.ALPN = []string{"h2"}
+		}
+		streamSettings.TLSSettings = tlsSettings
+	} else {
+		streamSettings.TLSSettings = nil
+	}
+
+	xhttpMode := C.Config.XhttpMode
+	if xhttpMode == "" {
+		xhttpMode = "auto"
+	}
+
+	switch C.Config.Network {
+	case "xhttp":
+		streamSettings.XHTTPSettings = &XHTTPSettings{
+			Host: C.Config.WsHeaderHost,
+			Path: C.Config.WsHeaderPath,
+			Mode: xhttpMode,
+		}
+	case "ws":
+		streamSettings.WSSettings = &WSSettings{
+			Host: C.Config.WsHeaderHost,
+			Path: C.Config.WsHeaderPath,
+			Headers: map[string]string{
+				"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.131 Safari/537.36",
+			},
+		}
+	case "grpc":
+		streamSettings.GRPCSettings = &GRPCSettings{
+			ServiceName: strings.TrimPrefix(C.Config.WsHeaderPath, "/"),
+			MultiMode:   false,
+		}
+	default:
+		// Default to xhttp if unknown
+		streamSettings.Network = "xhttp"
+		streamSettings.XHTTPSettings = &XHTTPSettings{
+			Host: C.Config.WsHeaderHost,
+			Path: C.Config.WsHeaderPath,
+			Mode: xhttpMode,
+		}
+	}
+
+	config.StreamSettings = streamSettings
 	configSlice := []Outbound{config}
 	return configSlice
 }

@@ -18,9 +18,15 @@ type ConfigStruct struct {
 	LocalPort       int
 	AddressPort     string
 	UserId          string
+	Protocol        string
 	WsHeaderHost    string // XHTTP Host (formerly WebSocket)
 	WsHeaderPath    string // XHTTP Path (formerly WebSocket)
 	Sni             string
+	RandomizeSni    bool
+	Network         string
+	Tls             bool
+	Security        string
+	XhttpMode       string
 	FrontingTimeout float64 // seconds
 	NTries          int
 	Writer          string

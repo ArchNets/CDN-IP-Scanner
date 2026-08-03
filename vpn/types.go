@@ -30,6 +30,7 @@ type Inbound struct {
 type User struct {
 	ID         string `json:"id"`
 	Encryption string `json:"encryption,omitempty"` // "none" for VLESS
+	Security   string `json:"security,omitempty"`   // "auto" for VMESS
 }
 
 type VNext struct {
@@ -39,8 +40,9 @@ type VNext struct {
 }
 
 type WSSettings struct {
-	Host string `json:"host,omitempty"`
-	Path string `json:"path,omitempty"`
+	Host    string            `json:"host,omitempty"`
+	Path    string            `json:"path,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
 }
 
 type XHTTPSettings struct {
@@ -54,6 +56,11 @@ type HTTPUpgradeSettings struct {
 	Host    string            `json:"host,omitempty"`
 	Path    string            `json:"path,omitempty"`
 	Headers map[string]string `json:"headers,omitempty"`
+}
+
+type GRPCSettings struct {
+	ServiceName string `json:"serviceName,omitempty"`
+	MultiMode   bool   `json:"multiMode,omitempty"`
 }
 
 type RealitySettings struct {
@@ -73,21 +80,31 @@ type TLSSettings struct {
 }
 
 type StreamSettings struct {
-	Network             string              `json:"network"`
-	Security            string              `json:"security"`
-	WSSettings          WSSettings          `json:"wsSettings,omitempty"`
-	XHTTPSettings       XHTTPSettings       `json:"xhttpSettings,omitempty"`
-	HTTPUpgradeSettings HTTPUpgradeSettings `json:"httpupgradeSettings,omitempty"`
-	TLSSettings         TLSSettings         `json:"tlsSettings,omitempty"`
-	RealitySettings     RealitySettings     `json:"realitySettings,omitempty"`
+	Network             string               `json:"network"`
+	Security            string               `json:"security"`
+	WSSettings          *WSSettings          `json:"wsSettings,omitempty"`
+	XHTTPSettings       *XHTTPSettings       `json:"xhttpSettings,omitempty"`
+	HTTPUpgradeSettings *HTTPUpgradeSettings `json:"httpupgradeSettings,omitempty"`
+	TLSSettings         *TLSSettings         `json:"tlsSettings,omitempty"`
+	RealitySettings     *RealitySettings     `json:"realitySettings,omitempty"`
+	GRPCSettings        *GRPCSettings        `json:"grpcSettings,omitempty"`
+}
+
+type TrojanServer struct {
+	Address  string `json:"address"`
+	Port     int    `json:"port"`
+	Password string `json:"password"`
+}
+
+type OutboundSettings struct {
+	VNext   []VNext        `json:"vnext,omitempty"`
+	Servers []TrojanServer `json:"servers,omitempty"`
 }
 
 type Outbound struct {
-	Protocol string `json:"protocol"`
-	Settings struct {
-		VNext []VNext `json:"vnext"`
-	} `json:"settings"`
-	StreamSettings StreamSettings `json:"streamSettings"`
+	Protocol       string           `json:"protocol"`
+	Settings       OutboundSettings `json:"settings"`
+	StreamSettings StreamSettings   `json:"streamSettings"`
 }
 
 type XRay struct {

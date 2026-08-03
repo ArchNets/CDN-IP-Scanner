@@ -26,8 +26,11 @@ func (C Configuration) PrintInformation() {
 	fmt.Printf(`-------------------------------------
 Configuration :
 User ID : %v%v%v
-XHTTP Host: %v%v%v
-XHTTP Path : %v%v%v
+Protocol: %v%v%v
+Network : %v%v%v
+TLS : %v%v%v
+Host : %v%v%v
+Path : %v%v%v
 Address Port : %v%v%v
 Upload Test : %v%v%v
 Fronting Request Test : %v%v%v
@@ -48,6 +51,9 @@ Total Threads : %v%v%v
 -------------------------------------
 `,
 		utils.Colors.OKBLUE, C.Config.UserId, utils.Colors.ENDC,
+		utils.Colors.OKBLUE, C.Config.Protocol, utils.Colors.ENDC,
+		utils.Colors.OKBLUE, C.Config.Network, utils.Colors.ENDC,
+		utils.Colors.OKBLUE, C.Config.Tls, utils.Colors.ENDC,
 		utils.Colors.OKBLUE, C.Config.WsHeaderHost, utils.Colors.ENDC,
 		utils.Colors.OKBLUE, C.Config.WsHeaderPath, utils.Colors.ENDC,
 		utils.Colors.OKBLUE, C.Config.AddressPort, utils.Colors.ENDC,
@@ -98,74 +104,193 @@ func (C Configuration) CreateTestConfig(configPath string) Configuration {
 		return Configuration{}
 	}
 
-	// Safely extract string values with nil checks
+	// Safely extract string values with nil and type checks
 	if val, ok := jsonFileContent["userId"]; ok && val != nil {
-		C.Config.UserId = val.(string)
+		if s, ok := val.(string); ok {
+			C.Config.UserId = s
+		} else {
+			fmt.Printf("Error: 'userId' field must be a string\n")
+			os.Exit(1)
+		}
 	} else {
 		fmt.Printf("Error: 'userId' field is missing or null in config file\n")
 		os.Exit(1)
 	}
 
 	if val, ok := jsonFileContent["wsHeaderHost"]; ok && val != nil {
-		C.Config.WsHeaderHost = val.(string)
+		if s, ok := val.(string); ok {
+			C.Config.WsHeaderHost = s
+		} else {
+			fmt.Printf("Error: 'wsHeaderHost' field must be a string\n")
+			os.Exit(1)
+		}
 	} else {
 		fmt.Printf("Error: 'wsHeaderHost' field is missing or null in config file\n")
 		os.Exit(1)
 	}
 
 	if val, ok := jsonFileContent["addressPort"]; ok && val != nil {
-		C.Config.AddressPort = val.(string)
+		if s, ok := val.(string); ok {
+			C.Config.AddressPort = s
+		} else {
+			fmt.Printf("Error: 'addressPort' field must be a string\n")
+			os.Exit(1)
+		}
 	} else {
 		fmt.Printf("Error: 'addressPort' field is missing or null in config file\n")
 		os.Exit(1)
 	}
 
 	if val, ok := jsonFileContent["sni"]; ok && val != nil {
-		C.Config.Sni = val.(string)
+		if s, ok := val.(string); ok {
+			C.Config.Sni = s
+		} else {
+			fmt.Printf("Error: 'sni' field must be a string\n")
+			os.Exit(1)
+		}
 	} else {
-		fmt.Printf("Error: 'sni' field is missing or null in config file\n")
-		os.Exit(1)
+		C.Config.Sni = C.Config.WsHeaderHost
+	}
+
+	if val, ok := jsonFileContent["randomizeSni"]; ok && val != nil {
+		if b, ok := val.(bool); ok {
+			C.Config.RandomizeSni = b
+		} else {
+			fmt.Printf("Error: 'randomizeSni' field must be a boolean\n")
+			os.Exit(1)
+		}
+	} else {
+		C.Config.RandomizeSni = false
 	}
 
 	if val, ok := jsonFileContent["wsHeaderPath"]; ok && val != nil {
-		C.Config.WsHeaderPath = val.(string)
+		if s, ok := val.(string); ok {
+			C.Config.WsHeaderPath = s
+		} else {
+			fmt.Printf("Error: 'wsHeaderPath' field must be a string\n")
+			os.Exit(1)
+		}
 	} else {
 		fmt.Printf("Error: 'wsHeaderPath' field is missing or null in config file\n")
 		os.Exit(1)
 	}
 
 	if val, ok := jsonFileContent["localPort"]; ok && val != nil {
-		C.Config.LocalPort = int(val.(float64))
+		if n, ok := val.(float64); ok {
+			C.Config.LocalPort = int(n)
+		} else {
+			fmt.Printf("Error: 'localPort' field must be a number\n")
+			os.Exit(1)
+		}
 	} else {
 		fmt.Printf("Error: 'localPort' field is missing or null in config file\n")
 		os.Exit(1)
 	}
 
 	if val, ok := jsonFileContent["frontingTimeout"]; ok && val != nil {
-		C.Config.FrontingTimeout = val.(float64)
+		if n, ok := val.(float64); ok {
+			C.Config.FrontingTimeout = n
+		} else {
+			fmt.Printf("Error: 'frontingTimeout' field must be a number\n")
+			os.Exit(1)
+		}
 	} else {
 		fmt.Printf("Error: 'frontingTimeout' field is missing or null in config file\n")
 		os.Exit(1)
 	}
 
 	if val, ok := jsonFileContent["testUrl"]; ok && val != nil {
-		C.Config.TestUrl = val.(string)
+		if s, ok := val.(string); ok {
+			C.Config.TestUrl = s
+		} else {
+			fmt.Printf("Error: 'testUrl' field must be a string\n")
+			os.Exit(1)
+		}
 	} else {
 		C.Config.TestUrl = "http://google.com/generate_204" // Default if not in JSON
 	}
 
 	if val, ok := jsonFileContent["nTries"]; ok && val != nil {
-		C.Config.NTries = int(val.(float64))
+		if n, ok := val.(float64); ok {
+			C.Config.NTries = int(n)
+		} else {
+			fmt.Printf("Error: 'nTries' field must be a number\n")
+			os.Exit(1)
+		}
 	} else {
 		fmt.Printf("Error: 'nTries' field is missing or null in config file\n")
 		os.Exit(1)
 	}
 
 	if val, ok := jsonFileContent["writer"]; ok && val != nil {
-		C.Config.Writer = val.(string)
+		if s, ok := val.(string); ok {
+			C.Config.Writer = s
+		} else {
+			fmt.Printf("Error: 'writer' field must be a string\n")
+			os.Exit(1)
+		}
 	} else {
 		fmt.Printf("Error: 'writer' field is missing or null in config file\n")
 		os.Exit(1)
+	}
+
+	if val, ok := jsonFileContent["protocol"]; ok && val != nil {
+		if s, ok := val.(string); ok {
+			C.Config.Protocol = s
+		} else {
+			fmt.Printf("Error: 'protocol' field must be a string\n")
+			os.Exit(1)
+		}
+	} else {
+		C.Config.Protocol = "vless"
+	}
+
+	if val, ok := jsonFileContent["network"]; ok && val != nil {
+		if s, ok := val.(string); ok {
+			C.Config.Network = s
+		} else {
+			fmt.Printf("Error: 'network' field must be a string\n")
+			os.Exit(1)
+		}
+	} else {
+		C.Config.Network = "xhttp"
+	}
+
+	if val, ok := jsonFileContent["tls"]; ok && val != nil {
+		if b, ok := val.(bool); ok {
+			C.Config.Tls = b
+		} else {
+			fmt.Printf("Error: 'tls' field must be a boolean\n")
+			os.Exit(1)
+		}
+	} else {
+		C.Config.Tls = true
+	}
+
+	if val, ok := jsonFileContent["security"]; ok && val != nil {
+		if s, ok := val.(string); ok {
+			C.Config.Security = s
+		} else {
+			fmt.Printf("Error: 'security' field must be a string\n")
+			os.Exit(1)
+		}
+	} else {
+		if C.Config.Tls {
+			C.Config.Security = "tls"
+		} else {
+			C.Config.Security = "none"
+		}
+	}
+
+	if val, ok := jsonFileContent["xhttpMode"]; ok && val != nil {
+		if s, ok := val.(string); ok {
+			C.Config.XhttpMode = s
+		} else {
+			fmt.Printf("Error: 'xhttpMode' field must be a string\n")
+			os.Exit(1)
+		}
+	} else {
+		C.Config.XhttpMode = "auto"
 	}
 
 	// Only print configuration if not using TUI
@@ -228,6 +353,9 @@ func CreateInterimResultsFile(interimResultsPath string, nTries int, writer stri
 func (C Configuration) PrintInformationForTUI(tuiController interface{}) {
 	// Type assertion to avoid import cycle
 	if controller, ok := tuiController.(interface{ SetConfig(string, string) }); ok {
+		controller.SetConfig("protocol", C.Config.Protocol)
+		controller.SetConfig("network", C.Config.Network)
+		controller.SetConfig("tls", fmt.Sprintf("%v", C.Config.Tls))
 		controller.SetConfig("host", C.Config.WsHeaderHost)
 		controller.SetConfig("path", C.Config.WsHeaderPath)
 		controller.SetConfig("port", C.Config.AddressPort)
